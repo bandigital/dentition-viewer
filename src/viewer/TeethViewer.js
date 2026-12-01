@@ -22,6 +22,12 @@ const OCCLUSAL_Y = 0.8; // the lower tips sit slightly above the upper tips when
 const PIVOT_Z = -62;    // the lower jaw hinges about an axis behind the molars
 const TARGET = new THREE.Vector3(0, -1, -22);
 
+// Same colours as #viewer[data-theme] in style.css: [centre, edge, where the edge colour is reached].
+const BACKDROPS = {
+  dark: ['#2a303c', '#12151b', 0.75],
+  light: ['#ffffff', '#cfd6e0', 0.85],
+};
+
 export const VIEWS = {
   front: { dir: [0, 0.08, 1], dist: 122 },
   left: { dir: [1, 0.06, 0.0], dist: 128 },
@@ -144,6 +150,7 @@ export class TeethViewer {
 
   /** Health of one tooth; pass null to make it follow the overall level again. */
   setToothLevel(fdi, level) {
+    if (!this.layout.byFdi.has(fdi)) return; // unknown FDI number: ignore instead of corrupting state
     if (level === null || level === undefined) delete this.state.toothLevel[fdi];
     else this.state.toothLevel[fdi] = level;
     this._dirtyTeeth.add(fdi);
@@ -152,6 +159,7 @@ export class TeethViewer {
   }
 
   setMissing(fdi, missing) {
+    if (!this.layout.byFdi.has(fdi)) return;
     if (missing) this.state.missing.add(fdi);
     else this.state.missing.delete(fdi);
     this._syncToothVisibility(fdi);
@@ -268,7 +276,22 @@ export class TeethViewer {
   screenshot() {
     this.flush();
     this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL('image/png');
+    // The background is a CSS gradient behind a transparent canvas, so paint the same gradient
+    // under the render; otherwise the PNG has no background.
+    const src = this.renderer.domElement;
+    const out = document.createElement('canvas');
+    out.width = src.width;
+    out.height = src.height;
+    const ctx = out.getContext('2d');
+    const [inner, outer, stop] = BACKDROPS[this.state.theme] || BACKDROPS.dark;
+    const cx = out.width / 2, cy = out.height * 0.35;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(out.width, out.height) * 0.5 * stop);
+    g.addColorStop(0, inner);
+    g.addColorStop(1, outer);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(src, 0, 0);
+    return out.toDataURL('image/png');
   }
 
   /** Apply any pending state changes immediately. */

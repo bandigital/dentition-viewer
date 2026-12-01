@@ -12,9 +12,12 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # static site in dist/
 npm test           # geometry / shading / gum sanity checks (pure Node)
+npm run build:standalone   # regenerate standalone.html
 ```
 
-`standalone.html` is a single-file build of the same app (`docs/index.html` is the copy served on GitHub Pages). Open it in a browser; it loads Three.js from
+`standalone.html` is a single-file build of the same app, generated from `src/` by `npm run build:standalone`.
+On every push to `main`, GitHub Actions runs the tests, builds the site with Vite, publishes it to GitHub Pages,
+and regenerates `standalone.html` if `src/` changed. Edit `src/`, never the generated file. Open `standalone.html` in a browser; it loads Three.js from
 jsDelivr, so it needs internet access.
 
 ## What you can do in the UI
